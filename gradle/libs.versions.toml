@@ -1,0 +1,9 @@
+[plugins]
+org-jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.3.20" }
+
+[libraries]
+org-jetbrains-kotlin-kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test" }
+org-junit-platform-junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+tools-jackson-jackson-bom = { group = "tools.jackson", name = "jackson-bom", version = "3.3.1" }
+tools-jackson-module-jackson-module-kotlin = { group = "tools.jackson.module", name = "jackson-module-kotlin" }
+com-palantir-javapoet-javapoet = { group = "com.palantir.javapoet", name = "javapoet", version = "0.24.0" }

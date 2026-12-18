@@ -1,0 +1,39 @@
+{
+  "firstName": "Max",
+  "lastName": "Worker",
+  "pet": {
+    "name": "Joe",
+    "age": 17,
+    "alive": true
+  },
+  "children": [
+    {
+      "name": "Ken",
+      "gender": "MALE"
+    },
+    {
+      "name": "Ariel",
+      "gender": "FEMALE"
+    }
+  ],
+  "addresses": {
+    "primary": {
+      "city": "George",
+      "height": 222
+    },
+    "secondary": {
+      "city": "York",
+      "street": "Bad street",
+      "height": 24.2
+    }
+  },
+  "BOOLEAN": true,
+  "STRING": "hello",
+  "NULL": null,
+  "INTEGER": 42,
+  "LONG": 9223372036854775807,
+  "BIG_INTEGER": 18446744073709551616,
+  "FLOAT": 3.14,
+  "DOUBLE": 3.141592653589793,
+  "BIG_DECIMAL": 3.14159265358979323846264338327950288
+}
