@@ -22,7 +22,7 @@ data class ObjectAttribute(
         val name = path.substringAfterLast(".").capitalizeFirst()
 
 
-        if(name == "$" || !SourceVersion.isName(path)){
+        if(name == "$" || !SourceVersion.isName(name)){
             error("Path '$path' cannot be converted to a valid class name, override is required")
         }
 

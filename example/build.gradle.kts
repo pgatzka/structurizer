@@ -26,8 +26,6 @@ structurizer {
                     "$.data.{}" to "Trader",
                     "$.data.{}.levels.[]" to "TraderLevel",
                     "$.data.{}.reputationLevels.[]" to "TraderReputationLevel",
-                    "$.data.{}.buyAllowed" to "TraderBuyAllowed",
-                    "$.data.{}.buyProhibited" to "TraderBuyProhibited"
                 )
             )
             maps.addAll(
