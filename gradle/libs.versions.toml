@@ -1,0 +1,22 @@
+[versions]
+junit-jupiter = "6.0.1"
+jackson = "2.23.1"
+jspecify = "1.0.1"
+errorprone = "2.54.0"
+nullaway = "0.14.4"
+google-java-format = "2.0.0"
+jacoco = "0.8.16"
+
+[libraries]
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
+jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version = "8.12.0" }
+errorprone = { id = "net.ltgt.errorprone", version = "5.2.0" }
+sonarqube = { id = "org.sonarqube", version = "7.6.0.18749" }
+plugin-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }

@@ -1,0 +1,20 @@
+$ : Order (record)
+$.id : int
+$.big : long
+$.price : double
+$['first-name'] : String
+$.note : @Nullable Object (only null seen)
+$.tags : List<@Nullable String>
+$.tags[*] : @Nullable String
+$.address : Address (record)
+$.address.street : String
+$.address.zip : @Nullable Object (only null seen)
+$.items : List<Item>
+$.items[*] : Item (record)
+$.items[*].sku : String
+$.items[*].count : int
+$.items[*].discount : @Nullable Double (key not always present)
+$.stock : Map<String, Integer> (map: all keys look like data (leading digit or UUID))
+$.stock.* : int
+$.labels : Map<String, String> (map: listed in mapPaths)
+$.labels.* : String

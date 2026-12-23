@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Gradle always runs on JDK 25, because the formatter and Error Prone need
+  # JDK 21 or newer. The Java version of the matrix is the one the unit tests
+  # and the builds started by TestKit run on.
+  check:
+    name: check (${{ matrix.os }}, Java ${{ matrix.java }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: read
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        java: [17, 21, 25]
+        include:
+          # This leg also sends its results to Sonar.
+          - os: ubuntu-latest
+            java: 25
+            sonar: true
+    steps:
+      # Sonar needs the full history for blame data and new-code detection.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ matrix.sonar && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Set up Java ${{ matrix.java }} for the tests
+        id: test-jdk
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Set up Java 25 for Gradle
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Validates the Gradle wrapper jar and sets up the Gradle caches.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+
+      - name: Run all checks
+        env:
+          TEST_JAVA: ${{ matrix.java }}
+          TEST_JDK: ${{ steps.test-jdk.outputs.path }}
+        run: >-
+          ./gradlew check
+          "-PtestJavaVersion=$TEST_JAVA"
+          "-Porg.gradle.java.installations.paths=$TEST_JDK"
+          -Porg.gradle.java.installations.auto-download=false
+
+      # Pull requests from forks get a read-only token, so they only get the
+      # job summary and no separate check run.
+      - name: Publish test results
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        with:
+          report_paths: plugin/build/test-results/**/*.xml
+          check_name: tests (${{ matrix.os }}, Java ${{ matrix.java }})
+          job_summary: true
+          detailed_summary: true
+          require_tests: true
+          fail_on_failure: false
+          annotate_only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+
+      # Pull requests from forks and from Dependabot have no access to
+      # secrets; the analysis then runs on main after the merge.
+      - name: Check for the Sonar token
+        if: ${{ matrix.sonar }}
+        id: sonar-token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "SONAR_TOKEN is not available; skipping the Sonar analysis." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Reuses the coverage report and the test results of the check above
+      # and fails when the Sonar quality gate fails.
+      - name: Run the Sonar analysis
+        if: ${{ matrix.sonar && steps.sonar-token.outputs.available == 'true' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./gradlew sonar -Dsonar.qualitygate.wait=true
+
+      - name: Upload reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ matrix.os }}-java${{ matrix.java }}
+          path: |
+            plugin/build/reports/
+            plugin/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+
+  dependency-submission:
+    name: Dependency graph
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Submit the dependency graph
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0

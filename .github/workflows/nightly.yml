@@ -1,0 +1,117 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  large-file:
+    name: Large-file test
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'pgatzka/structurizer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+
+      - name: Run the large-file test
+        run: ./gradlew largeFileTest
+
+      - name: Upload reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-large-file
+          path: |
+            plugin/build/reports/
+            plugin/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Runs the checks with Gradle versions newer than the wrapper, to see
+  # incompatibilities before users do.
+  newer-gradle:
+    name: check (Gradle ${{ matrix.channel }})
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'pgatzka/structurizer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [current, release-candidate]
+    steps:
+      # The release-candidate channel is empty when no candidate is open.
+      - name: Resolve the Gradle version
+        id: gradle
+        env:
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          version="$(curl -fsSL "https://services.gradle.org/versions/$CHANNEL" | jq -r '.version // empty')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -z "$version" ]; then
+            echo "No Gradle version on the $CHANNEL channel; skipping." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Testing with Gradle $version." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out
+        if: steps.gradle.outputs.version != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        if: steps.gradle.outputs.version != ''
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle ${{ steps.gradle.outputs.version }}
+        if: steps.gradle.outputs.version != ''
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: ${{ steps.gradle.outputs.version }}
+          validate-wrappers: true
+          cache-read-only: true
+
+      # `gradle`, not the wrapper: the version installed above runs the build.
+      - name: Run all checks
+        if: steps.gradle.outputs.version != ''
+        run: gradle check
+
+      - name: Upload reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-gradle-${{ matrix.channel }}
+          path: |
+            plugin/build/reports/
+            plugin/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

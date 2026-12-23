@@ -1,0 +1,15 @@
+{
+  "id": 1,
+  "big": 5000000000,
+  "price": 9.5,
+  "first-name": "Ada",
+  "note": null,
+  "tags": ["a", null],
+  "address": {"street": "Main", "zip": null},
+  "items": [
+    {"sku": "a", "count": 1},
+    {"sku": "b", "count": 2, "discount": 0.5}
+  ],
+  "stock": {"1001": 5, "1002": 7},
+  "labels": {"en": "x", "de": "y"}
+}

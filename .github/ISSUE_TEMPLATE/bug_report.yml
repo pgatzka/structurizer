@@ -1,0 +1,58 @@
+name: Bug report
+description: The plugin fails, or generates code that is wrong for the given JSON.
+labels: ["bug"]
+body:
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: gradle-version
+    attributes:
+      label: Gradle version
+      description: Output of `./gradlew --version`, first line.
+      placeholder: "9.9.4"
+    validations:
+      required: true
+  - type: input
+    id: java-version
+    attributes:
+      label: Java version
+      placeholder: "21"
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: JSON input
+      description: >-
+        The smallest JSON that shows the problem. Remove private data first.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Plugin configuration
+      description: The `structurizer { ... }` block of your build script.
+      render: kotlin
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: >-
+        The generated code or the error. If the problem is a wrong type or a
+        wrong map decision, add the matching lines of the report file.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
